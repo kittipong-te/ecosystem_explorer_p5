@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ภารกิจนักสำรวจระบบนิเวศ ป.5</title>
+  <!-- โหลดฟอนต์ภาษาไทย Kanit และ Prompt จาก Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            display: ['Kanit', 'sans-serif'],
+          },
+          colors: {
+            nature: {
+              50: '#f2fbf5',
+              100: '#e1f7e8',
+              200: '#c3eed1',
+              300: '#94dfae',
+              400: '#5dc984',
+              500: '#34ae62',
+              600: '#258d4d',
+              700: '#20703f',
+              800: '#1d5935',
+              900: '#1a492d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* สไตล์พื้นหลังธีมสมุดนักสำรวจธรรมชาติ */
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f0fdf4;
+      background-image: 
+        radial-gradient(#bbf7d0 1.5px, transparent 1.5px),
+        linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 45%, #fefce8 100%);
+      background-size: 28px 28px, 100% 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Kanit', sans-serif;
+    }
+
+    /* ปุ่มสไตล์เกม 3D นุ่มนวล */
+    .btn-game {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .btn-game:hover {
+      transform: translateY(-2px);
+    }
+    .btn-game:active {
+      transform: translateY(2px);
+    }
+
+    /* แอนิเมชันการ์ดโจทย์ */
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .card-float {
+      animation: floatCard 3.5s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* สไตล์สำหรับการลากและวาง (Drag & Drop) */
+    .draggable-card {
+      cursor: grab;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .draggable-card:active {
+      cursor: grabbing;
+    }
+    .draggable-card.dragging {
+      opacity: 0.65;
+      transform: scale(0.96) rotate(-1deg);
+      box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.2);
+    }
+
+    .drop-zone {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .drop-zone.drag-over {
+      transform: scale(1.04);
+      border-color: #16a34a !important;
+      background-color: #dcfce7 !important;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35);
+    }
+
+    /* เอฟเฟกต์พลุ/ดาวฉลอง */
+    .confetti-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-size: 1.5rem;
+      animation: confettiFall 1.2s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.5) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot));
+      }
+    }
+
+    /* แถบเลื่อนสวยงามสำหรับ Modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #86efac;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-start p-3 sm:p-5">
+
+  <!-- คอนเทนเนอร์หลักของเกม -->
+  <div id="app" class="w-full max-w-4xl mx-auto flex flex-col min-h-[92vh]">
+
+    <!-- ==========================================
+         หน้าแรก (HOME SCREEN)
+    =========================================== -->
+    <section id="home-screen" class="flex-1 flex flex-col items-center justify-center py-4 animate-pop">
+      
+      <!-- ปุ่มเปิด/ปิดเสียงมุมขวาบน -->
+      <div class="w-full flex justify-end mb-2">
+        <button onclick="toggleSound()" class="sound-toggle-btn btn-game flex items-center gap-2 bg-white/90 hover:bg-white text-emerald-700 font-medium px-4 py-2 rounded-full shadow-sm border-2 border-emerald-200 text-sm">
+          <span class="sound-icon">🔊</span>
+          <span class="sound-label">เสียง: เปิด</span>
+        </button>
+      </div>
+
+      <!-- การ์ดหัวข้อหลักสไตล์สมุดนักสำรวจ -->
+      <div class="w-full bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl border-4 border-emerald-200 p-6 sm:p-8 text-center relative overflow-hidden">
+        <!-- SVG ตกแต่งใบไม้ด้านบน -->
+        <svg class="absolute -top-6 -left-6 w-28 h-28 text-emerald-100 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+          <path d="M10,90 C10,30 40,10 90,10 C90,60 60,90 10,90 Z" />
+        </svg>
+        <svg class="absolute -bottom-6 -right-6 w-32 h-32 text-amber-100 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+          <circle cx="50" cy="50" r="45" />
+        </svg>
+
+        <!-- ตราสัญลักษณ์นักสำรวจ -->
+        <div class="relative z-10 inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg border-4 border-white mb-4">
+          <span class="text-4xl sm:text-5xl">🌿</span>
+        </div>
+
+        <div class="relative z-10">
+          <span class="inline-block bg-amber-100 text-amber-800 font-semibold text-xs sm:text-sm px-3 py-1 rounded-full border border-amber-300 mb-2">
+            วิทยาศาสตร์ ชั้นประถมศึกษาปีที่ 5
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-bold text-emerald-800 tracking-tight mb-2">
+            ภารกิจนักสำรวจระบบนิเวศ ป.5
+          </h1>
+          <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6">
+            มาร่วมผจญภัยและจำแนกความสัมพันธ์ของสิ่งมีชีวิตในธรรมชาติกันเถอะ! เลือกโหมดภารกิจที่ต้องการเล่นด้านล่างได้เลย
+          </p>
+
+          <!-- ปุ่มเลือกโหมดการเล่น 2 โหมด -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 text-left">
+            <!-- โหมดที่ 1 -->
+            <button onclick="startGame('mode1')" class="btn-game group relative bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white p-5 sm:p-6 rounded-2xl shadow-lg border-b-4 border-emerald-800 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-3xl shrink-0">
+                  🤝
+                </div>
+                <span class="bg-white/25 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+                  5 กลุ่ม • 10 ข้อ
+                </span>
+              </div>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-bold mb-1">โหมด 1: ภาวะความสัมพันธ์ (+, -, 0)</h2>
+                <p class="text-emerald-50 text-xs sm:text-sm leading-relaxed">
+                  จำแนกภาวะพึ่งพากัน, ได้ประโยชน์ร่วมกัน, อิงอาศัย, ปรสิต และล่าเหยื่อ
+                </p>
+              </div>
+              <div class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-amber-200 group-hover:translate-x-1 transition-transform">
+                เริ่มภารกิจโหมด 1 <span>➜</span>
+              </div>
+            </button>
+
+            <!-- โหมดที่ 2 -->
+            <button onclick="startGame('mode2')" class="btn-game group relative bg-gradient-to-br from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white p-5 sm:p-6 rounded-2xl shadow-lg border-b-4 border-blue-800 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-3xl shrink-0">
+                  🏡
+                </div>
+                <span class="bg-white/25 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+                  4 กลุ่ม • 10 ข้อ
+                </span>
+              </div>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-bold mb-1">โหมด 2: บทบาทในระบบนิเวศ</h2>
+                <p class="text-sky-50 text-xs sm:text-sm leading-relaxed">
+                  จำแนกแหล่งที่อยู่, แหล่งอาหาร, แหล่งหลบภัย และแหล่งสืบพันธุ์เลี้ยงดูลูกอ่อน
+                </p>
+              </div>
+              <div class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-amber-200 group-hover:translate-x-1 transition-transform">
+                เริ่มภารกิจโหมด 2 <span>➜</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- ปุ่มคู่มือสรุปความรู้ -->
+          <button onclick="openGuideModal()" class="btn-game inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-6 py-3 rounded-2xl shadow-md border-b-4 border-amber-600 text-base sm:text-lg w-full sm:w-auto">
+            <span>📖</span>
+            <span>คู่มือสรุปความรู้ ป.5 (ทบทวนก่อนเล่น)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         หน้าเล่นเกม (GAMEPLAY SCREEN)
+    =========================================== -->
+    <section id="game-screen" class="hidden flex-1 flex flex-col gap-4 py-2">
+      
+      <!-- แถบสถานะด้านบน -->
+      <header class="bg-white/95 rounded-2xl shadow-md border-2 border-emerald-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="goHome()" class="btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-sm flex items-center gap-1 border border-slate-300" title="กลับหน้าแรก">
+            <span>🏠</span>
+            <span class="hidden sm:inline">หน้าแรก</span>
+          </button>
+          <div>
+            <div id="mode-badge" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full inline-block mb-0.5">
+              โหมด 1
+            </div>
+            <div class="text-sm sm:text-base font-bold text-slate-800">
+              ข้อที่ <span id="q-current" class="text-emerald-600">1</span> / <span id="q-total">10</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- แถบความคืบหน้า (Progress Bar) -->
+        <div class="w-full sm:w-44 md:w-56 order-3 sm:order-2">
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- คะแนน, คอมโบ และปุ่มเสียง -->
+        <div class="flex items-center gap-2 sm:gap-3 order-2 sm:order-3">
+          <div id="streak-badge" class="hidden items-center gap-1 bg-orange-100 text-orange-700 border border-orange-300 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold animate-bounce">
+            <span>🔥</span>
+            <span id="streak-count">2</span>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+            <span class="text-lg">⭐</span>
+            <span id="score-display" class="font-bold text-amber-800 text-base sm:text-lg">0</span>
+          </div>
+          <button onclick="toggleSound()" class="sound-toggle-btn btn-game bg-emerald-50 hover:bg-emerald-100 text-emerald-700 p-2 rounded-xl border border-emerald-200" title="เปิด/ปิดเสียง">
+            <span class="sound-icon text-lg">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- พื้นที่การ์ดโจทย์ตรงกลาง -->
+      <div class="flex flex-col items-center justify-center my-1">
+        <p class="text-xs sm:text-sm text-emerald-800 font-medium bg-emerald-100/80 px-4 py-1 rounded-full mb-3 text-center">
+          💡 <strong>วิธีตอบ:</strong> ลากการ์ดนี้ไปวางในกล่องหมวดหมู่ หรือ <strong>คลิก/แตะ</strong> ที่กล่องหมวดหมู่ด้านล่างได้เลย
+        </p>
+
+        <div id="question-card" draggable="true" class="draggable-card card-float w-full max-w-lg bg-white rounded-3xl shadow-xl border-4 border-amber-300 p-5 sm:p-6 text-center relative">
+          <!-- แถบจับลากด้านบน -->
+          <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3"></div>
+          
+          <!-- ไอคอนสิ่งมีชีวิต -->
+          <div class="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-emerald-50 via-sky-50 to-amber-50 px-6 py-3 rounded-2xl border-2 border-dashed border-emerald-200 mb-3">
+            <span id="q-emoji" class="text-5xl sm:text-6xl leading-none filter drop-shadow-sm">🐝🌸</span>
+          </div>
+
+          <!-- ชื่อคู่ความสัมพันธ์ -->
+          <h2 id="q-title" class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">
+            ผึ้ง กับ ดอกไม้
+          </h2>
+
+          <!-- คำอธิบายสถานการณ์ -->
+          <p id="q-desc" class="text-slate-600 text-sm sm:text-base bg-slate-50 p-3 rounded-2xl border border-slate-100 leading-relaxed">
+            ผึ้งดูดน้ำหวานจากดอกไม้เป็นอาหาร ส่วนดอกไม้ได้ผึ้งช่วยผสมเกสร
+          </p>
+        </div>
+      </div>
+
+      <!-- พื้นที่กล่องหมวดหมู่คำตอบ (Drop Zones / Clickable Buttons) -->
+      <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-1 pb-4">
+        <!-- กล่องหมวดหมู่จะถูกสร้างด้วย JavaScript -->
+      </div>
+
+    </section>
+
+    <!-- ==========================================
+         หน้าสรุปผล (SUMMARY SCREEN)
+    =========================================== -->
+    <section id="summary-screen" class="hidden flex-1 flex flex-col items-center py-4 animate-pop">
+      <div class="w-full bg-white/95 rounded-3xl shadow-xl border-4 border-emerald-200 p-6 sm:p-8 text-center mb-5">
+        <div class="text-sm font-bold text-emerald-700 bg-emerald-100 inline-block px-4 py-1 rounded-full mb-3">
+          🎉 ภารกิจเสร็จสมบูรณ์!
+        </div>
+
+        <!-- ดาว 1-3 ดวง -->
+        <div id="summary-stars" class="flex justify-center gap-2 text-5xl sm:text-6xl mb-3">
+          ⭐⭐⭐
+        </div>
+
+        <!-- ยศนักสำรวจ -->
+        <h2 id="summary-rank" class="text-2xl sm:text-4xl font-bold text-emerald-800 mb-1">
+          ปรมาจารย์ระบบนิเวศ
+        </h2>
+        <p id="summary-message" class="text-slate-600 text-sm sm:text-base mb-5">
+          ยอดเยี่ยมมาก! เธอเข้าใจความสัมพันธ์ของสิ่งมีชีวิตอย่างลึกซึ้งเลย
+        </p>
+
+        <!-- กล่องสถิติคะแนน -->
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+            <div class="text-xs text-amber-700 font-semibold">คะแนนรวม</div>
+            <div id="summary-score" class="text-2xl sm:text-3xl font-bold text-amber-600">100</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+            <div class="text-xs text-emerald-700 font-semibold">ตอบถูก</div>
+            <div class="text-2xl sm:text-3xl font-bold text-emerald-600">
+              <span id="summary-correct">10</span><span class="text-base text-emerald-400">/10</span>
+            </div>
+          </div>
+          <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-3">
+            <div class="text-xs text-orange-700 font-semibold">คอมโบสูงสุด</div>
+            <div id="summary-max-streak" class="text-2xl sm:text-3xl font-bold text-orange-500">5</div>
+          </div>
+        </div>
+
+        <!-- ปุ่มเล่นอีกครั้ง / เลือกโหมดอื่น -->
+        <div class="flex flex-col sm:flex-row justify-center gap-3">
+          <button onclick="replayCurrentMode()" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-2xl shadow-md border-b-4 border-emerald-700 text-base flex items-center justify-center gap-2">
+            <span>🔄</span> เล่นอีกครั้ง (สุ่มโจทย์ใหม่)
+          </button>
+          <button onclick="goHome()" class="btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold px-6 py-3 rounded-2xl shadow-md border-b-4 border-sky-700 text-base flex items-center justify-center gap-2">
+            <span>🏠</span> เลือกโหมดอื่น
+          </button>
+        </div>
+      </div>
+
+      <!-- รายการทบทวนคำตอบทุกข้อ -->
+      <div class="w-full bg-white/95 rounded-3xl shadow-lg border-2 border-slate-200 p-5 sm:p-6">
+        <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <span>📋</span> ทบทวนคำตอบทั้งหมด (10 ข้อ)
+        </h3>
+        <div id="review-list" class="space-y-3">
+          <!-- รายการทบทวนจะถูกสร้างด้วย JavaScript -->
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==========================================
+       MODAL: ผลตอบรับทันทีหลังตอบแต่ละข้อ (FEEDBACK)
+  =========================================== -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="feedback-box" class="bg-white w-full max-w-md rounded-3xl shadow-2xl border-4 p-6 text-center animate-pop">
+      <div id="fb-icon" class="text-6xl mb-2">🎉</div>
+      <h3 id="fb-title" class="text-2xl sm:text-3xl font-bold mb-1">ถูกต้อง! เก่งมาก</h3>
+      <div id="fb-points" class="inline-block text-sm font-bold px-3 py-1 rounded-full mb-4">+10 คะแนน</div>
+
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left mb-5">
+        <div class="text-xs font-bold text-slate-500 uppercase mb-1">คำตอบที่ถูกต้อง:</div>
+        <div id="fb-correct-cat" class="text-base sm:text-lg font-bold text-emerald-700 mb-2">ภาวะได้ประโยชน์ร่วมกัน (+, +)</div>
+        <div class="text-xs font-bold text-slate-500 uppercase mb-1">คำอธิบาย:</div>
+        <p id="fb-explanation" class="text-sm text-slate-700 leading-relaxed">
+          ผึ้งได้น้ำหวานเป็นอาหาร และดอกไม้ได้ผึ้งช่วยผสมเกสร ทั้งสองฝ่ายได้ประโยชน์และแยกกันอยู่ได้
+        </p>
+      </div>
+
+      <button id="fb-next-btn" onclick="nextQuestion()" class="btn-game w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-2xl shadow-md border-b-4 border-emerald-700 text-lg">
+        ข้อถัดไป ➜
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: คู่มือสรุปความรู้ ป.5 (GUIDE)
+  =========================================== -->
+  <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-2xl max-h-[88vh] rounded-3xl shadow-2xl border-4 border-amber-300 flex flex-col overflow-hidden animate-pop">
+      <!-- ส่วนหัว Modal -->
+      <div class="bg-gradient-to-r from-amber-400 to-amber-300 px-5 py-4 flex items-center justify-between">
+        <h3 class="text-xl sm:text-2xl font-bold text-amber-950 flex items-center gap-2">
+          <span>📖</span> คู่มือสรุปความรู้ ป.5
+        </h3>
+        <button onclick="closeGuideModal()" class="btn-game bg-white/80 hover:bg-white text-amber-950 w-9 h-9 rounded-full font-bold flex items-center justify-center shadow-sm">
+          ✕
+        </button>
+      </div>
+
+      <!-- แท็บสลับเนื้อหาโหมด 1 และโหมด 2 -->
+      <div class="flex border-b border-slate-200 bg-amber-50/50 px-4 pt-3 gap-2">
+        <button id="tab-guide-1" onclick="switchGuideTab(1)" class="flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-emerald-500 text-emerald-700 bg-white">
+          โหมด 1: ภาวะความสัมพันธ์ (+, -, 0)
+        </button>
+        <button id="tab-guide-2" onclick="switchGuideTab(2)" class="flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-transparent text-slate-500 hover:text-slate-700">
+          โหมด 2: บทบาทในระบบนิเวศ
+        </button>
+      </div>
+
+      <!-- เนื้อหาคู่มือ (เลื่อนได้) -->
+      <div class="p-5 overflow-y-auto custom-scroll space-y-3 text-sm sm:text-base">
+        
+        <!-- เนื้อหาโหมด 1 -->
+        <div id="guide-content-1" class="space-y-3">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sky-900 text-xs sm:text-sm">
+            <strong>ความหมายสัญลักษณ์:</strong> 
+            <span class="font-bold text-emerald-600">(+)</span> ได้ประโยชน์ | 
+            <span class="font-bold text-rose-600">(-)</span> เสียประโยชน์ | 
+            <span class="font-bold text-slate-600">(0)</span> ไม่ได้และไม่เสียประโยชน์
+          </div>
+
+          <div class="bg-emerald-50 border-l-4 border-emerald-500 rounded-xl p-3.5">
+            <div class="font-bold text-emerald-800 text-base">1. ภาวะพึ่งพากัน (+, + แยกกันอยู่ไม่ได้)</div>
+            <p class="text-slate-700 text-sm mt-1">ทั้งสองฝ่ายได้ประโยชน์ร่วมกัน และต้องอยู่ร่วมกันตลอดไป หากแยกจากกันจะดำรงชีวิตไม่ได้</p>
+            <p class="text-emerald-700 text-xs mt-1 font-medium">ตัวอย่าง: รา กับ สาหร่าย (ไลเคน), แบคทีเรียไรโซเบียมในปมรากถั่ว, โพรโทซัวในลำไส้ปลวก</p>
+          </div>
+
+          <div class="bg-teal-50 border-l-4 border-teal-500 rounded-xl p-3.5">
+            <div class="font-bold text-teal-800 text-base">2. ภาวะได้ประโยชน์ร่วมกัน (+, + แยกกันอยู่ได้)</div>
+            <p class="text-slate-700 text-sm mt-1">ทั้งสองฝ่ายได้ประโยชน์เหมือนกัน แต่สามารถแยกกันอยู่ได้ตามปกติ</p>
+            <p class="text-teal-700 text-xs mt-1 font-medium">ตัวอย่าง: ผึ้งกับดอกไม้, นกเอี้ยงกับควาย, มดดำกับเพลี้ย, ปูเสฉวนกับดอกไม้ทะเล</p>
+          </div>
+
+          <div class="bg-sky-50 border-l-4 border-sky-500 rounded-xl p-3.5">
+            <div class="font-bold text-sky-800 text-base">3. ภาวะอิงอาศัย (+, 0)</div>
+            <p class="text-slate-700 text-sm mt-1">ฝ่ายหนึ่งได้ประโยชน์ แต่อีกฝ่ายหนึ่งไม่ได้และไม่เสียประโยชน์</p>
+            <p class="text-sky-700 text-xs mt-1 font-medium">ตัวอย่าง: เหาฉลามกับปลาฉลาม, กล้วยไม้/พลูด่างเกาะบนต้นไม้ใหญ่, นกทำรังบนต้นไม้</p>
+          </div>
+
+          <div class="bg-purple-50 border-l-4 border-purple-500 rounded-xl p-3.5">
+            <div class="font-bold text-purple-800 text-base">4. ภาวะปรสิต (+, -)</div>
+            <p class="text-slate-700 text-sm mt-1">ฝ่ายหนึ่ง (ปรสิต) ไปอาศัยและดูดกินอาหาร/เลือดจากอีกฝ่าย (ผู้ถูกอาศัย) ทำให้ผู้ถูกอาศัยเสียประโยชน์</p>
+            <p class="text-purple-700 text-xs mt-1 font-medium">ตัวอย่าง: กาฝากบนต้นมะม่วง, เห็บหมัดบนตัวสุนัข, พยาธิในลำไส้, เหาบนศีรษะคน, ต้นฝอยทอง</p>
+          </div>
+
+          <div class="bg-rose-50 border-l-4 border-rose-500 rounded-xl p-3.5">
+            <div class="font-bold text-rose-800 text-base">5. ภาวะล่าเหยื่อ (+, -)</div>
+            <p class="text-slate-700 text-sm mt-1">ฝ่ายหนึ่ง (ผู้ล่า) จับอีกฝ่ายหนึ่ง (เหยื่อ) กินเป็นอาหารโดยตรง</p>
+            <p class="text-rose-700 text-xs mt-1 font-medium">ตัวอย่าง: เสือกับกวาง, กบกับแมลง, นกฮูกกับหนู, งูกับกบ</p>
+          </div>
+        </div>
+
+        <!-- เนื้อหาโหมด 2 -->
+        <div id="guide-content-2" class="hidden space-y-3">
+          <div class="bg-emerald-50 border-l-4 border-emerald-500 rounded-xl p-3.5">
+            <div class="font-bold text-emerald-800 text-base">🏡 1. แหล่งที่อยู่</div>
+            <p class="text-slate-700 text-sm mt-1">สิ่งมีชีวิตอาศัยสิ่งแวดล้อมหรือสิ่งมีชีวิตอื่นเป็นที่อยู่อาศัยหรือสร้างรัง</p>
+            <p class="text-emerald-700 text-xs mt-1 font-medium">ตัวอย่าง: นกทำรังบนต้นไม้ใหญ่, มดแดงทำรังบนต้นมะม่วง, ปลาอาศัยในแหล่งน้ำ</p>
+          </div>
+
+          <div class="bg-amber-50 border-l-4 border-amber-500 rounded-xl p-3.5">
+            <div class="font-bold text-amber-800 text-base">🍽️ 2. แหล่งอาหาร</div>
+            <p class="text-slate-700 text-sm mt-1">สิ่งมีชีวิตกินสิ่งมีชีวิตอื่นเป็นอาหารเพื่อการเจริญเติบโตและดำรงชีวิต</p>
+            <p class="text-amber-700 text-xs mt-1 font-medium">ตัวอย่าง: กวางกินหญ้าในทุ่งกว้าง, นกกินปลาในบึง, หนอนกินใบไม้, เสือล่ากวาง</p>
+          </div>
+
+          <div class="bg-sky-50 border-l-4 border-sky-500 rounded-xl p-3.5">
+            <div class="font-bold text-sky-800 text-base">🛡️ 3. แหล่งหลบภัย</div>
+            <p class="text-slate-700 text-sm mt-1">สิ่งมีชีวิตใช้สถานที่หรือสิ่งมีชีวิตอื่นเป็นที่ซ่อนตัวเพื่อหลบหนีจากศัตรูหรือผู้ล่า</p>
+            <p class="text-sky-700 text-xs mt-1 font-medium">ตัวอย่าง: ปลาการ์ตูนซ่อนในดอกไม้ทะเล, กวางหลบเสือในพุ่มไม้, ปูก้ามดาบหลบในรูโคลน</p>
+          </div>
+
+          <div class="bg-pink-50 border-l-4 border-pink-500 rounded-xl p-3.5">
+            <div class="font-bold text-pink-800 text-base">🥚 4. แหล่งสืบพันธุ์และเลี้ยงดูลูกอ่อน</div>
+            <p class="text-slate-700 text-sm mt-1">สิ่งมีชีวิตใช้สถานที่ในการวางไข่ ผสมพันธุ์ ฟักไข่ และอนุบาลลูกอ่อนให้ปลอดภัย</p>
+            <p class="text-pink-700 text-xs mt-1 font-medium">ตัวอย่าง: ป่าชายเลนเป็นแหล่งอนุบาลสัตว์น้ำวัยอ่อน, เต่าทะเลวางไข่บนชายหาด, นกฟักไข่และป้อนอาหารลูกในรัง</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ปุ่มปิดด้านล่าง -->
+      <div class="p-4 border-t border-slate-200 bg-slate-50 text-center">
+        <button onclick="closeGuideModal()" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-8 py-2.5 rounded-xl shadow border-b-4 border-emerald-700">
+          เข้าใจแล้ว! พร้อมลุยภารกิจ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT LOGIC & WEB AUDIO API
+  =========================================== -->
+  <script>
+    // ==========================================
+    // 1. ระบบเสียงเอฟเฟกต์ด้วย Web Audio API
+    // ==========================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(700, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'correct') {
+          // เสียงโน้ตสดใส 3 ตัว (C5 - E5 - G5)
+          const notes = [523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.18, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.22);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.22);
+          });
+        } else if (type === 'wrong') {
+          // เสียงทุ้มอ่อนโยนให้กำลังใจ
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.linearRampToValueAtTime(210, now + 0.25);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'win') {
+          // เสียงฉลองจบเกม
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.11);
+            g.gain.setValueAtTime(0.2, now + idx * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.35);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.11);
+            o.stop(now + idx * 0.11 + 0.35);
+          });
+        }
+      } catch (e) {
+        // ป้องกันข้อผิดพลาดหากเบราว์เซอร์บล็อกเสียง
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.querySelectorAll('.sound-icon').forEach(el => {
+        el.textContent = soundEnabled ? '🔊' : '🔇';
+      });
+      document.querySelectorAll('.sound-label').forEach(el => {
+        el.textContent = soundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+      });
+      if (soundEnabled) playSound('click');
+    }
+
+    // ==========================================
+    // 2. ข้อมูลหมวดหมู่และคลังข้อสอบ ป.5
+    // ==========================================
+    const MODES = {
+      mode1: {
+        name: 'โหมด 1: ภาวะความสัมพันธ์ (+, -, 0)',
+        shortName: 'โหมด 1: ภาวะความสัมพันธ์',
+        categories: [
+          { id: 'mutualism', label: 'ภาวะพึ่งพากัน', sub: '(+, +) แยกกันอยู่ไม่ได้', emoji: '🔗', colorClass: 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100 text-emerald-900' },
+          { id: 'protocooperation', label: 'ภาวะได้ประโยชน์ร่วมกัน', sub: '(+, +) แยกกันอยู่ได้', emoji: '🤝', colorClass: 'bg-teal-50 border-teal-300 hover:bg-teal-100 text-teal-900' },
+          { id: 'commensalism', label: 'ภาวะอิงอาศัย', sub: '(+, 0) ฝ่ายหนึ่งได้ อีกฝ่ายเฉยๆ', emoji: '🌿', colorClass: 'bg-sky-50 border-sky-300 hover:bg-sky-100 text-sky-900' },
+          { id: 'parasitism', label: 'ภาวะปรสิต', sub: '(+, -) อาศัยและเบียดเบียน', emoji: '🦟', colorClass: 'bg-purple-50 border-purple-300 hover:bg-purple-100 text-purple-900' },
+          { id: 'predation', label: 'ภาวะล่าเหยื่อ', sub: '(+, -) จับกินเป็นอาหาร', emoji: '🦁', colorClass: 'bg-rose-50 border-rose-300 hover:bg-rose-100 text-rose-900' }
+        ],
+        questions: [
+          // ภาวะพึ่งพากัน (+, + แยกกันอยู่ไม่ได้)
+          { emoji: '🍄🌿', title: 'รา กับ สาหร่าย (ไลเคน)', desc: 'ราช่วยเก็บความชื้นให้สาหร่าย ส่วนสาหร่ายสังเคราะห์ด้วยแสงสร้างอาหารให้รา ทั้งคู่แยกจากกันไม่ได้', answer: 'mutualism', explain: 'ราและสาหร่ายในไลเคนต่างได้ประโยชน์ร่วมกันและต้องอยู่ด้วยกันตลอดไป หากแยกกันจะไม่สามารถดำรงชีวิตได้' },
+          { emoji: '🦠🌱', title: 'แบคทีเรียไรโซเบียม ในปมรากถั่ว', desc: 'แบคทีเรียช่วยตรึงไนโตรเจนเป็นปุ๋ยให้ต้นถั่ว ส่วนต้นถั่วให้ที่อยู่และอาหารแก่แบคทีเรีย', answer: 'mutualism', explain: 'แบคทีเรียไรโซเบียมและต้นถั่วพึ่งพาอาศัยกันอย่างใกล้ชิด ต่างฝ่ายต่างได้ประโยชน์และแยกกันอยู่ไม่ได้' },
+          { emoji: '🐜🦠', title: 'โพรโทซัว ในลำไส้ปลวก', desc: 'โพรโทซัวช่วยย่อยเนื้อไม้ให้ปลวก ส่วนปลวกให้ที่อยู่อาศัยและอาหารแก่โพรโทซัว', answer: 'mutualism', explain: 'ปลวกไม่สามารถย่อยไม้ได้เองหากไม่มีโพรโทซัว และโพรโทซัวก็ต้องอาศัยในลำไส้ปลวก จึงเป็นภาวะพึ่งพากัน' },
+          
+          // ภาวะได้ประโยชน์ร่วมกัน (+, + แยกกันอยู่ได้)
+          { emoji: '🐦🐃', title: 'นกเอี้ยง กับ ควาย', desc: 'นกเอี้ยงช่วยจิกกินแมลงและเห็บบนหลังควาย นกได้อาหาร ส่วนควายหายคันและสะอาดขึ้น', answer: 'protocooperation', explain: 'ทั้งนกเอี้ยงและควายต่างได้ประโยชน์ แต่เมื่อแยกกันอยู่ต่างฝ่ายก็ยังดำรงชีวิตได้ตามปกติ' },
+          { emoji: '🐝🌸', title: 'ผึ้ง กับ ดอกไม้', desc: 'ผึ้งได้ดูดน้ำหวานจากดอกไม้เป็นอาหาร ส่วนดอกไม้ได้ผึ้งช่วยผสมเกสร', answer: 'protocooperation', explain: 'ทั้งผึ้งและดอกไม้ต่างได้ประโยชน์ร่วมกัน และสามารถแยกกันอยู่ได้ จึงเป็นภาวะได้ประโยชน์ร่วมกัน' },
+          { emoji: '🐜🪲', title: 'มดดำ กับ เพลี้ย', desc: 'มดดำช่วยปกป้องเพลี้ยจากศัตรู ส่วนเพลี้ยปล่อยน้ำหวานให้มดดำกินเป็นอาหาร', answer: 'protocooperation', explain: 'มดดำและเพลี้ยต่างได้ประโยชน์ร่วมกัน แต่ไม่ได้ติดกันตลอดเวลา สามารถแยกกันอยู่ได้' },
+          { emoji: '🦀🪸', title: 'ปูเสฉวน กับ ดอกไม้ทะเล', desc: 'ดอกไม้ทะเลช่วยพรางตัวและป้องกันศัตรูให้ปูเสฉวน ส่วนปูเสฉวนพาดอกไม้ทะเลเคลื่อนที่ไปหาอาหาร', answer: 'protocooperation', explain: 'ทั้งปูเสฉวนและดอกไม้ทะเลต่างได้ประโยชน์ร่วมกันและสามารถแยกจากกันได้' },
+
+          // ภาวะอิงอาศัย (+, 0)
+          { emoji: '🦈🐟', title: 'เหาฉลาม กับ ปลาฉลาม', desc: 'เหาฉลามเกาะติดตัวปลาฉลามเพื่อกินเศษอาหารที่เหลือ โดยปลาฉลามไม่ได้และไม่เสียประโยชน์', answer: 'commensalism', explain: 'เหาฉลามได้อาหารและการเดินทาง (+) ส่วนปลาฉลามไม่ได้และไม่เสียประโยชน์ (0)' },
+          { emoji: '🌺🌳', title: 'กล้วยไม้เกาะบนต้นไม้ใหญ่', desc: 'กล้วยไม้เกาะบนกิ่งไม้ใหญ่เพื่อรับแสงแดดและความชื้น โดยไม่ได้ดูดอาหารจากต้นไม้ใหญ่', answer: 'commensalism', explain: 'กล้วยไม้ได้ที่ยึดเกาะและแสงแดด (+) ส่วนต้นไม้ใหญ่ไม่ได้รับผลกระทบใดๆ (0)' },
+          { emoji: '🍃🌳', title: 'พลูด่างเกาะบนต้นไม้ใหญ่', desc: 'พลูด่างเลื้อยเกาะลำต้นไม้ใหญ่เพื่อชูใบรับแสงแดด โดยสร้างอาหารได้เองไม่รบกวนต้นไม้ใหญ่', answer: 'commensalism', explain: 'พลูด่างได้ประโยชน์ในการรับแสงแดด (+) ส่วนต้นไม้ใหญ่ไม่ได้และไม่เสียประโยชน์ (0)' },
+          { emoji: '🪺🌳', title: 'นกทำรังบนต้นไม้ใหญ่', desc: 'นกใช้กิ่งไม้เป็นที่สร้างรังวางไข่และหลบแดดฝน โดยต้นไม้ใหญ่ไม่ได้รับความเสียหาย', answer: 'commensalism', explain: 'นกได้ที่อยู่อาศัยที่ปลอดภัย (+) ส่วนต้นไม้ใหญ่ไม่ได้และไม่เสียประโยชน์ (0)' },
+
+          // ภาวะปรสิต (+, -)
+          { emoji: '🌿🥭', title: 'กาฝากเกาะบนต้นมะม่วง', desc: 'กาฝากแทงรากเข้าไปดูดน้ำและแร่ธาตุจากกิ่งมะม่วง ทำให้ต้นมะม่วงอ่อนแอลง', answer: 'parasitism', explain: 'กาฝากเป็นปรสิตที่ได้อาหาร (+) ส่วนต้นมะม่วงถูกแย่งน้ำและอาหารจึงเสียประโยชน์ (-)' },
+          { emoji: '🐕🕷️', title: 'เห็บและหมัด บนตัวสุนัข', desc: 'เห็บและหมัดอาศัยอยู่บนผิวหนังสุนัขเพื่อดูดเลือดกินเป็นอาหาร ทำให้สุนัขคันและเสียเลือด', answer: 'parasitism', explain: 'เห็บหมัดได้อาหารและที่อยู่ (+) ส่วนสุนัขถูกดูดเลือดและอาจป่วยจึงเสียประโยชน์ (-)' },
+          { emoji: '🪱🧍', title: 'พยาธิในลำไส้คน', desc: 'พยาธิอาศัยอยู่ในลำไส้และคอยแย่งดูดซึมสารอาหารจากร่างกายคน ทำให้คนผอมและอ่อนเพลีย', answer: 'parasitism', explain: 'พยาธิเป็นปรสิตภายในที่ได้สารอาหาร (+) ส่วนคนถูกแย่งสารอาหารจึงเสียประโยชน์ (-)' },
+          { emoji: '🌾🌳', title: 'ต้นฝอยทองบนต้นไม้ใหญ่', desc: 'ต้นฝอยทองพันคลุมต้นไม้ใหญ่และแทงรากดูดอาหารจากลำต้น ทำให้ต้นไม้ใหญ่ค่อยๆ ตาย', answer: 'parasitism', explain: 'ต้นฝอยทองเป็นพืชปรสิตที่ได้อาหาร (+) ส่วนต้นไม้ใหญ่เสียสารอาหารและแสงแดด (-)' },
+          { emoji: '🦟👧', title: 'เหาบนศีรษะคน', desc: 'เหาอาศัยอยู่บนเส้นผมและดูดเลือดจากหนังศีรษะ ทำให้เกิดอาการคันและระคายเคือง', answer: 'parasitism', explain: 'เหาได้อาหารและที่อยู่ (+) ส่วนคนถูกดูดเลือดและคันศีรษะจึงเสียประโยชน์ (-)' },
+
+          // ภาวะล่าเหยื่อ (+, -)
+          { emoji: '🐯🦌', title: 'เสือ กับ กวาง', desc: 'เสือวิ่งไล่จับกวางในป่าเพื่อกินเป็นอาหาร', answer: 'predation', explain: 'เสือเป็นผู้ล่าที่ได้อาหาร (+) ส่วนกวางเป็นเหยื่อที่ถูกจับกินจึงเสียประโยชน์ (-)' },
+          { emoji: '🐸🪰', title: 'กบ กับ แมลง', desc: 'กบใช้ลิ้นยาวตวัดจับแมลงที่บินผ่านมาเพื่อกินเป็นอาหาร', answer: 'predation', explain: 'กบเป็นผู้ล่าที่ได้อาหาร (+) ส่วนแมลงเป็นเหยื่อที่ถูกกินจึงเสียประโยชน์ (-)' },
+          { emoji: '🦉🐭', title: 'นกฮูก กับ หนู', desc: 'นกฮูกบินโฉบจับหนูนาในเวลากลางคืนเพื่อกินเป็นอาหาร', answer: 'predation', explain: 'นกฮูกเป็นผู้ล่า (+) และหนูเป็นเหยื่อ (-) เป็นความสัมพันธ์แบบภาวะล่าเหยื่อ' },
+          { emoji: '🐍🐸', title: 'งู กับ กบ', desc: 'งูเลื้อยเข้าไปจับกบในหนองน้ำกินเป็นอาหาร', answer: 'predation', explain: 'งูเป็นผู้ล่าที่ได้อาหาร (+) ส่วนกบเป็นเหยื่อที่ถูกจับกิน (-)' }
+        ]
+      },
+      mode2: {
+        name: 'โหมด 2: บทบาทในระบบนิเวศ',
+        shortName: 'โหมด 2: บทบาทในระบบนิเวศ',
+        categories: [
+          { id: 'habitat', label: 'แหล่งที่อยู่', sub: 'เป็นที่อยู่อาศัยหรือสร้างรัง', emoji: '🏡', colorClass: 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100 text-emerald-900' },
+          { id: 'food', label: 'แหล่งอาหาร', sub: 'กินสิ่งมีชีวิตอื่นเป็นอาหาร', emoji: '🍽️', colorClass: 'bg-amber-50 border-amber-300 hover:bg-amber-100 text-amber-900' },
+          { id: 'shelter', label: 'แหล่งหลบภัย', sub: 'ซ่อนตัวหลบหนีจากศัตรู', emoji: '🛡️', colorClass: 'bg-sky-50 border-sky-300 hover:bg-sky-100 text-sky-900' },
+          { id: 'breeding', label: 'แหล่งสืบพันธุ์และเลี้ยงดูลูกอ่อน', sub: 'วางไข่ ฟักไข่ อนุบาลลูกอ่อน', emoji: '🥚', colorClass: 'bg-pink-50 border-pink-300 hover:bg-pink-100 text-pink-900' }
+        ],
+        questions: [
+          // แหล่งที่อยู่
+          { emoji: '🐦🌳', title: 'นกทำรังบนต้นไม้ใหญ่', desc: 'นกนำกิ่งไม้เล็กๆ มาสร้างรังบนกิ่งไม้สูงเพื่อใช้อาศัยหลับนอน', answer: 'habitat', explain: 'ต้นไม้ใหญ่ทำหน้าที่เป็นแหล่งที่อยู่อาศัยให้กับนก' },
+          { emoji: '🐝🌿', title: 'ผึ้งสร้างรังบนกิ่งไม้', desc: 'ฝูงผึ้งช่วยกันสร้างรวงผึ้งขนาดใหญ่บนกิ่งไม้เพื่อใช้อยู่อาศัยร่วมกัน', answer: 'habitat', explain: 'กิ่งไม้เป็นสถานที่ยึดเกาะและเป็นแหล่งที่อยู่อาศัยของฝูงผึ้ง' },
+          { emoji: '🐜🥭', title: 'มดแดงทำรังบนต้นมะม่วง', desc: 'มดแดงใช้ใยม้วนใบมะม่วงเข้าด้วยกันเพื่อสร้างเป็นรังสำหรับอยู่อาศัย', answer: 'habitat', explain: 'ต้นมะม่วงเป็นแหล่งที่อยู่อาศัยของมดแดง' },
+          { emoji: '🐟💧', title: 'ปลาอาศัยอยู่ในแหล่งน้ำ', desc: 'ปลาชนิดต่างๆ แหวกว่ายและดำรงชีวิตอยู่ในแม่น้ำและลำคลอง', answer: 'habitat', explain: 'แหล่งน้ำเป็นแหล่งที่อยู่อาศัยที่สำคัญของปลาและสัตว์น้ำ' },
+
+          // แหล่งอาหาร
+          { emoji: '🦌🌾', title: 'กวางกินหญ้าในทุ่งกว้าง', desc: 'ฝูงกวางออกหากินยอดหญ้าอ่อนในทุ่งหญ้าเพื่อการเจริญเติบโต', answer: 'food', explain: 'ทุ่งหญ้าทำหน้าที่เป็นแหล่งอาหารให้กับกวาง' },
+          { emoji: '🦅🐟', title: 'นกกินปลาในบึง', desc: 'นกกระยางยืนรอจังหวะใช้จะงอยปากจิกจับปลาในบึงกินเป็นอาหาร', answer: 'food', explain: 'บึงและปลาในบึงเป็นแหล่งอาหารของนกกระยาง' },
+          { emoji: '🐛🍃', title: 'หนอนกินใบไม้', desc: 'หนอนผีเสื้อกัดกินใบไม้อ่อนเพื่อสะสมพลังงานก่อนเข้าดักแด้', answer: 'food', explain: 'ใบไม้ทำหน้าที่เป็นแหล่งอาหารให้กับหนอน' },
+          { emoji: '🐯🦌', title: 'เสือล่ากวางเป็นอาหาร', desc: 'เสือในป่าล่ากวางเพื่อกินเป็นอาหารให้มีชีวิตอยู่รอด', answer: 'food', explain: 'กวางทำหน้าที่เป็นแหล่งอาหารให้กับเสือในระบบนิเวศป่าไม้' },
+
+          // แหล่งหลบภัย
+          { emoji: '🐠🪸', title: 'ปลาการ์ตูนซ่อนตัวในดอกไม้ทะเล', desc: 'ปลาการ์ตูนว่ายเข้าไปซ่อนในหนวดของดอกไม้ทะเลเพื่อหนีปลาใหญ่ที่เข้ามาไล่กิน', answer: 'shelter', explain: 'ดอกไม้ทะเลมีเข็มพิษช่วยป้องกันศัตรู จึงเป็นแหล่งหลบภัยชั้นดีของปลาการ์ตูน' },
+          { emoji: '🦌🌿', title: 'กวางหลบเสือในพุ่มไม้ทึบ', desc: 'เมื่อได้ยินเสียงเสือ กวางรีบวิ่งเข้าไปซ่อนตัวในพุ่มไม้รกทึบเพื่อไม่ให้เสือมองเห็น', answer: 'shelter', explain: 'พุ่มไม้ทึบทำหน้าที่เป็นแหล่งหลบภัยให้กวางซ่อนตัวจากผู้ล่า' },
+          { emoji: '🦀🕳️', title: 'ปูก้ามดาบหลบในรูโคลนป่าชายเลน', desc: 'เมื่อนกบินผ่านมา ปูก้ามดาบจะรีบวิ่งลงรูในดินโคลนทันทีเพื่อความปลอดภัย', answer: 'shelter', explain: 'รูโคลนในป่าชายเลนเป็นแหล่งหลบภัยจากศัตรูของปูก้ามดาบ' },
+          { emoji: '🦐🌳', title: 'สัตว์น้ำขนาดเล็กหลบภัยตามรากโกงกาง', desc: 'กุ้งและปลาตัวเล็กว่ายหลบเข้าไปตามรากโกงกางที่สานกันแน่นเพื่อหนีปลาใหญ่', answer: 'shelter', explain: 'รากโกงกางที่ซับซ้อนช่วยกันไม่ให้ผู้ล่าขนาดใหญ่เข้าไปได้ จึงเป็นแหล่งหลบภัย' },
+
+          // แหล่งสืบพันธุ์และเลี้ยงดูลูกอ่อน
+          { emoji: '🐣🪺', title: 'นกฟักไข่และป้อนอาหารลูกในรัง', desc: 'แม่นกกกไข่จนฟักเป็นตัวและคาบหนอนมาป้อนลูกนกน้อยในรังบนต้นไม้', answer: 'breeding', explain: 'รังบนต้นไม้ทำหน้าที่เป็นแหล่งสืบพันธุ์และเลี้ยงดูลูกอ่อนของนก' },
+          { emoji: '🦀🌱', title: 'ป่าชายเลนอนุบาลสัตว์น้ำวัยอ่อน', desc: 'สัตว์น้ำหลายชนิดเข้ามาวางไข่และปล่อยให้ลูกอ่อนเติบโตในป่าชายเลนที่อุดมสมบูรณ์', answer: 'breeding', explain: 'ป่าชายเลนเป็นแหล่งวางไข่และอนุบาลสัตว์น้ำวัยอ่อนที่สำคัญมาก' },
+          { emoji: '🐢🏖️', title: 'เต่าทะเลขึ้นมาวางไข่บนชายหาด', desc: 'แม่เต่าทะเลคลานขึ้นมาขุดหลุมบนหาดทรายที่เงียบสงบเพื่อวางไข่และกลบทรายไว้', answer: 'breeding', explain: 'ชายหาดทำหน้าที่เป็นแหล่งสืบพันธุ์และวางไข่ของเต่าทะเล' },
+          { emoji: '🐟🌿', title: 'ปลาวางไข่ตามกอสาหร่ายใต้น้ำ', desc: 'ปลาน้ำจืดว่ายเข้าไปวางไข่ติดไว้ตามกอสาหร่ายใต้น้ำเพื่อให้ไข่ปลอดภัยจนฟักเป็นลูกปลา', answer: 'breeding', explain: 'กอสาหร่ายใต้น้ำเป็นแหล่งวางไข่และฟักตัวของลูกปลา' }
+        ]
+      }
+    };
+
+    // ==========================================
+    // 3. ตัวแปรสถานะของเกม (Game State)
+    // ==========================================
+    let currentModeKey = 'mode1';
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let correctCount = 0;
+    let historyLog = []; // เก็บประวัติการตอบเพื่อแสดงหน้าสรุป
+    let isAnswering = false;
+
+    const QUESTIONS_PER_ROUND = 10;
+
+    // ฟังก์ชันสุ่มเรียงลำดับอาเรย์ (Fisher-Yates Shuffle)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ==========================================
+    // 4. การควบคุมหน้าจอและการเริ่มเกม
+    // ==========================================
+    function showScreen(screenId) {
+      ['home-screen', 'game-screen', 'summary-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      playSound('click');
+      showScreen('home-screen');
+    }
+
+    function startGame(modeKey) {
+      playSound('click');
+      currentModeKey = modeKey;
+      const modeData = MODES[modeKey];
+
+      // สุ่มโจทย์ 10 ข้อไม่ซ้ำกัน
+      currentQuestions = shuffleArray(modeData.questions).slice(0, QUESTIONS_PER_ROUND);
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      maxStreak = 0;
+      correctCount = 0;
+      historyLog = [];
+      isAnswering = false;
+
+      // อัปเดต UI ส่วนหัว
+      document.getElementById('mode-badge').textContent = modeData.shortName;
+      document.getElementById('q-total').textContent = QUESTIONS_PER_ROUND;
+      updateScoreUI();
+
+      // สร้างกล่องหมวดหมู่คำตอบ
+      renderCategoryBoxes(modeData.categories);
+
+      // แสดงหน้าเล่นเกมและโหลดข้อแรก
+      showScreen('game-screen');
+      loadQuestion();
+    }
+
+    function replayCurrentMode() {
+      startGame(currentModeKey);
+    }
+
+    // ==========================================
+    // 5. สร้างกล่องหมวดหมู่ + รองรับ Drag & Drop และ Click
+    // ==========================================
+    function renderCategoryBoxes(categories) {
+      const grid = document.getElementById('categories-grid');
+      grid.innerHTML = '';
+
+      // ปรับจำนวนคอลัมน์ให้สวยงามตามจำนวนหมวดหมู่
+      if (categories.length === 4) {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1 pb-4';
+      } else {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-1 pb-4';
+      }
+
+      categories.forEach(cat => {
+        const box = document.createElement('button');
+        box.type = 'button';
+        box.className = `drop-zone btn-game ${cat.colorClass} border-2 border-b-4 rounded-2xl p-4 text-left flex items-center gap-3 shadow-sm cursor-pointer`;
+        box.dataset.categoryId = cat.id;
+
+        box.innerHTML = `
+          <div class="w-12 h-12 rounded-xl bg-white/80 flex items-center justify-center text-2xl sm:text-3xl shadow-xs shrink-0 pointer-events-none">
+            ${cat.emoji}
+          </div>
+          <div class="pointer-events-none">
+            <div class="font-bold text-base sm:text-lg leading-tight">${cat.label}</div>
+            <div class="text-xs opacity-80 mt-0.5">${cat.sub}</div>
+          </div>
+        `;
+
+        // รองรับการคลิก / แตะเลือกโดยตรง
+        box.addEventListener('click', () => handleAnswer(cat.id));
+
+        // รองรับ Drag & Drop (วางการ์ดลงกล่อง)
+        box.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          box.classList.add('drag-over');
+        });
+        box.addEventListener('dragleave', () => {
+          box.classList.remove('drag-over');
+        });
+        box.addEventListener('drop', (e) => {
+          e.preventDefault();
+          box.classList.remove('drag-over');
+          handleAnswer(cat.id);
+        });
+
+        grid.appendChild(box);
+      });
+    }
+
+    // ตั้งค่า Drag events ให้กับการ์ดโจทย์
+    const qCard = document.getElementById('question-card');
+    qCard.addEventListener('dragstart', (e) => {
+      qCard.classList.add('dragging');
+      qCard.classList.remove('card-float');
+      e.dataTransfer.setData('text/plain', 'question-card');
+    });
+    qCard.addEventListener('dragend', () => {
+      qCard.classList.remove('dragging');
+      qCard.classList.add('card-float');
+      document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+    });
+
+    // ==========================================
+    // 6. โหลดโจทย์และตรวจคำตอบ
+    // ==========================================
+    function loadQuestion() {
+      isAnswering = false;
+      const q = currentQuestions[currentIndex];
+
+      document.getElementById('q-current').textContent = currentIndex + 1;
+      const progressPct = ((currentIndex + 1) / QUESTIONS_PER_ROUND) * 100;
+      document.getElementById('progress-bar').style.width = `${progressPct}%`;
+
+      document.getElementById('q-emoji').textContent = q.emoji;
+      document.getElementById('q-title').textContent = q.title;
+      document.getElementById('q-desc').textContent = q.desc;
+
+      // เล่นแอนิเมชันการ์ดเข้าใหม่
+      qCard.classList.remove('animate-pop', 'animate-shake');
+      void qCard.offsetWidth; // trigger reflow
+      qCard.classList.add('animate-pop');
+    }
+
+    function updateScoreUI() {
+      document.getElementById('score-display').textContent = score;
+      const streakBadge = document.getElementById('streak-badge');
+      if (streak >= 2) {
+        streakBadge.classList.remove('hidden');
+        streakBadge.classList.add('flex');
+        document.getElementById('streak-count').textContent = `${streak}x`;
+      } else {
+        streakBadge.classList.add('hidden');
+        streakBadge.classList.remove('flex');
+      }
+    }
+
+    function handleAnswer(selectedCatId) {
+      if (isAnswering) return;
+      isAnswering = true;
+
+      const q = currentQuestions[currentIndex];
+      const modeData = MODES[currentModeKey];
+      const isCorrect = selectedCatId === q.answer;
+
+      const correctCatObj = modeData.categories.find(c => c.id === q.answer);
+      const selectedCatObj = modeData.categories.find(c => c.id === selectedCatId);
+
+      let earnedPoints = 0;
+      if (isCorrect) {
+        correctCount++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+        // คะแนนพื้นฐาน 10 + โบนัสคอมโบ
+        earnedPoints = 10 + (streak >= 2 ? (streak - 1) * 2 : 0);
+        score += earnedPoints;
+        playSound('correct');
+        spawnConfetti();
+      } else {
+        streak = 0;
+        playSound('wrong');
+        qCard.classList.add('animate-shake');
+      }
+
+      updateScoreUI();
+
+      // บันทึกประวัติ
+      historyLog.push({
+        question: q,
+        selectedLabel: selectedCatObj ? selectedCatObj.label : '-',
+        correctLabel: correctCatObj ? correctCatObj.label : '-',
+        isCorrect: isCorrect
+      });
+
+      // แสดง Modal ผลตอบรับทันที
+      showFeedbackModal(isCorrect, earnedPoints, correctCatObj, q.explain);
+    }
+
+    function showFeedbackModal(isCorrect, earnedPoints, correctCatObj, explanation) {
+      const modal = document.getElementById('feedback-modal');
+      const box = document.getElementById('feedback-box');
+      const icon = document.getElementById('fb-icon');
+      const title = document.getElementById('fb-title');
+      const points = document.getElementById('fb-points');
+      const nextBtn = document.getElementById('fb-next-btn');
+
+      if (isCorrect) {
+        box.className = 'bg-white w-full max-w-md rounded-3xl shadow-2xl border-4 border-emerald-400 p-6 text-center animate-pop';
+        icon.textContent = streak >= 3 ? '🌟' : '🎉';
+        title.textContent = streak >= 3 ? `สุดยอด! คอมโบ ${streak} ข้อติด!` : 'ถูกต้อง! เก่งมาก';
+        title.className = 'text-2xl sm:text-3xl font-bold mb-1 text-emerald-600';
+        points.textContent = `+${earnedPoints} คะแนน`;
+        points.className = 'inline-block text-sm font-bold px-3 py-1 rounded-full mb-4 bg-emerald-100 text-emerald-700';
+      } else {
+        box.className = 'bg-white w-full max-w-md rounded-3xl shadow-2xl border-4 border-amber-400 p-6 text-center animate-pop';
+        icon.textContent = '💡';
+        title.textContent = 'เกือบถูกแล้ว! มาดูเฉลยกัน';
+        title.className = 'text-2xl sm:text-3xl font-bold mb-1 text-amber-600';
+        points.textContent = 'ไม่เป็นไรนะ ลองข้อต่อไปกัน!';
+        points.className = 'inline-block text-sm font-bold px-3 py-1 rounded-full mb-4 bg-amber-100 text-amber-800';
+      }
+
+      document.getElementById('fb-correct-cat').textContent = `${correctCatObj.emoji} ${correctCatObj.label} ${correctCatObj.sub ? `(${correctCatObj.sub})` : ''}`;
+      document.getElementById('fb-explanation').textContent = explanation;
+
+      if (currentIndex === QUESTIONS_PER_ROUND - 1) {
+        nextBtn.textContent = 'ดูสรุปผลคะแนน 🏆';
+      } else {
+        nextBtn.textContent = 'ข้อถัดไป ➜';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      playSound('click');
+      document.getElementById('feedback-modal').classList.add('hidden');
+      currentIndex++;
+
+      if (currentIndex < QUESTIONS_PER_ROUND) {
+        loadQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    // ==========================================
+    // 7. หน้าสรุปผลและเอฟเฟกต์ดาว/พลุ
+    // ==========================================
+    function showSummary() {
+      playSound('win');
+      spawnConfetti(24);
+      showScreen('summary-screen');
+
+      document.getElementById('summary-score').textContent = score;
+      document.getElementById('summary-correct').textContent = correctCount;
+      document.getElementById('summary-max-streak').textContent = maxStreak;
+
+      // คำนวณดาวและยศนักสำรวจ
+      let stars = '⭐';
+      let rank = 'นักสำรวจฝึกหัด 🌱';
+      let msg = 'เริ่มต้นได้ดีมาก! ลองอ่านคู่มือทบทวนแล้วมาลุยภารกิจใหม่อีกครั้งนะ';
+
+      if (correctCount >= 9) {
+        stars = '⭐⭐⭐';
+        rank = 'ปรมาจารย์ระบบนิเวศ 🏆';
+        msg = 'ยอดเยี่ยมที่สุด! เธอเข้าใจความสัมพันธ์ของสิ่งมีชีวิตในระบบนิเวศอย่างแม่นยำเลย';
+      } else if (correctCount >= 6) {
+        stars = '⭐⭐';
+        rank = 'นักนิเวศวิทยารุ่นเยาว์ 🌿';
+        msg = 'เก่งมากเลย! อีกนิดเดียวก็จะคว้า 3 ดาวเต็มแล้ว ลองเล่นอีกครั้งดูสิ';
+      }
+
+      document.getElementById('summary-stars').textContent = stars;
+      document.getElementById('summary-rank').textContent = rank;
+      document.getElementById('summary-message').textContent = msg;
+
+      // สร้างรายการทบทวนคำตอบ
+      const reviewList = document.getElementById('review-list');
+      reviewList.innerHTML = '';
+
+      historyLog.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl border-2 text-left flex flex-col sm:flex-row gap-3 items-start ${
+          item.isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white ${item.isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}">
+              ${idx + 1}
+            </span>
+            <span class="text-2xl">${item.question.emoji}</span>
+          </div>
+          <div class="flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <h4 class="font-bold text-slate-800 text-sm sm:text-base">${item.question.title}</h4>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${item.isCorrect ? 'bg-emerald-200 text-emerald-800' : 'bg-rose-200 text-rose-800'}">
+                ${item.isCorrect ? '✔ ตอบถูก' : '✘ ตอบผิด'}
+              </span>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 space-y-0.5">
+              ${!item.isCorrect ? `<div class="text-rose-600">คำตอบที่เลือก: <strong>${item.selectedLabel}</strong></div>` : ''}
+              <div class="text-emerald-700">เฉลย: <strong>${item.correctLabel}</strong></div>
+              <p class="text-slate-600 mt-1">${item.question.explain}</p>
+            </div>
+          </div>
+        `;
+        reviewList.appendChild(card);
+      });
+    }
+
+    // เอฟเฟกต์ดาวและพลุกระจาย
+    function spawnConfetti(count = 14) {
+      const emojis = ['⭐', '✨', '🌿', '🎉', '💚', '🌸'];
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        el.style.left = `${centerX}px`;
+        el.style.top = `${centerY}px`;
+
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 90 + Math.random() * 140;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
+        el.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1250);
+      }
+    }
+
+    // ==========================================
+    // 8. ควบคุม Modal คู่มือสรุปความรู้ ป.5
+    // ==========================================
+    function openGuideModal() {
+      playSound('click');
+      document.getElementById('guide-modal').classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      playSound('click');
+      document.getElementById('guide-modal').classList.add('hidden');
+    }
+
+    function switchGuideTab(tabNum) {
+      playSound('click');
+      const tab1 = document.getElementById('tab-guide-1');
+      const tab2 = document.getElementById('tab-guide-2');
+      const content1 = document.getElementById('guide-content-1');
+      const content2 = document.getElementById('guide-content-2');
+
+      if (tabNum === 1) {
+        tab1.className = 'flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-emerald-500 text-emerald-700 bg-white';
+        tab2.className = 'flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-transparent text-slate-500 hover:text-slate-700';
+        content1.classList.remove('hidden');
+        content2.classList.add('hidden');
+      } else {
+        tab2.className = 'flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-sky-500 text-sky-700 bg-white';
+        tab1.className = 'flex-1 py-2.5 px-3 font-bold text-sm sm:text-base rounded-t-xl border-b-4 border-transparent text-slate-500 hover:text-slate-700';
+        content2.classList.remove('hidden');
+        content1.classList.add('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
